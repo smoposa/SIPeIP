@@ -188,6 +188,7 @@ return [
         ],
 
         'auditoria' => [
+            'ADMIN_GLOBAL',
             'ADMIN_SISTEMA',
             'AUDITOR_INSTITUCIONAL',
         ],
@@ -550,6 +551,23 @@ return [
                 'ADMIN_SISTEMA',
             ],
 
+        ],
+
+        /*
+        |--------------------------------------------------------------------------
+        | Auditoría
+        |--------------------------------------------------------------------------
+        */
+
+        'auditoria' => [
+            'ver_global' => [
+                'ADMIN_GLOBAL',
+            ],
+
+            'exportar' => [
+                'ADMIN_GLOBAL',
+                'AUDITOR_INSTITUCIONAL',
+            ],
         ],
 
     ],

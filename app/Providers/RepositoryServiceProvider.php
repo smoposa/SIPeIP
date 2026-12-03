@@ -51,12 +51,22 @@ use App\Repositories\Eloquent\ProgramaRepository;
 // Proyectos
 use App\Repositories\Contracts\ProyectoRepositoryInterface;
 use App\Repositories\Eloquent\ProyectoRepository;
+
+// Avances
 use App\Repositories\Contracts\AvanceRepositoryInterface;
 use App\Repositories\Eloquent\AvanceRepository;
+
+// Presupuestos
 use App\Repositories\Contracts\PresupuestoRepositoryInterface;
 use App\Repositories\Eloquent\PresupuestoRepository;
+
+// Reportes
 use App\Repositories\Contracts\ReporteRepositoryInterface;
 use App\Repositories\Eloquent\ReporteRepository;
+
+// Auditoría
+use App\Repositories\Contracts\AuditoriaRepositoryInterface;
+use App\Repositories\Eloquent\AuditoriaRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -65,6 +75,7 @@ class RepositoryServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Catálogos
         $this->app->bind(
             \App\Repositories\Contracts\CatalogoRepositoryInterface::class,
             \App\Repositories\Eloquent\CatalogoRepository::class
@@ -142,9 +153,29 @@ class RepositoryServiceProvider extends ServiceProvider
             ProyectoRepository::class
         );
 
-        $this->app->bind(AvanceRepositoryInterface::class, AvanceRepository::class);
-        $this->app->bind(PresupuestoRepositoryInterface::class, PresupuestoRepository::class);
-        $this->app->bind(ReporteRepositoryInterface::class, ReporteRepository::class);
+        // Avances
+        $this->app->bind(
+            AvanceRepositoryInterface::class,
+            AvanceRepository::class
+        );
+
+        // Presupuestos
+        $this->app->bind(
+            PresupuestoRepositoryInterface::class,
+            PresupuestoRepository::class
+        );
+
+        // Reportes
+        $this->app->bind(
+            ReporteRepositoryInterface::class,
+            ReporteRepository::class
+        );
+
+        // Auditoría
+        $this->app->bind(
+            AuditoriaRepositoryInterface::class,
+            AuditoriaRepository::class
+        );
     }
 
     /**
