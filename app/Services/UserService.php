@@ -9,12 +9,14 @@ use App\Repositories\Contracts\RoleRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class UserService
 {
     public function __construct(
         protected UserRepositoryInterface $userRepository,
-        protected RoleRepositoryInterface $roleRepository
+        protected RoleRepositoryInterface $roleRepository,
+        private readonly AuditoriaAdministracionService $auditoria
     ) {}
 
     public function obtenerUsuarios(User $usuarioAutenticado): Collection
@@ -70,7 +72,12 @@ class UserService
         $datos['name'] = trim(($datos['nombres'] ?? '') . ' ' . ($datos['apellidos'] ?? ''));
         $datos['estado'] = EstadoUsuario::ACTIVO->value;
         if (isset($datos['password'])) { $datos['password'] = Hash::make($datos['password']); }
-        return $this->userRepository->crear($datos);
+        return DB::transaction(function () use ($datos, $usuarioAutenticado) {
+            $actor = $this->auditoria->actor($usuarioAutenticado);
+            $usuario = $this->userRepository->crear($datos)->refresh();
+            $this->auditoria->registrar($usuario, 'crear', 'Se registró un usuario.', $actor, null, $this->auditoria->datos($usuario), $usuario->entidad_id);
+            return $usuario;
+        });
     }
 
     public function actualizar(User $usuario, array $datos): bool
@@ -80,7 +87,7 @@ class UserService
             $apellidos = $datos['apellidos'] ?? $usuario->apellidos;
             $datos['name'] = trim($nombres . ' ' . $apellidos);
         }
-        return $this->userRepository->actualizar($usuario, $datos);
+        return $this->actualizarConAuditoria($usuario, $datos, 'editar', 'Se actualizó la información del usuario.');
     }
 
     public function cambiarEstado(User $usuario, string $estado, User $usuarioAutenticado): bool
@@ -93,23 +100,53 @@ class UserService
                 throw new \DomainException('No puede desactivar al último Administrador Global activo del sistema.');
             }
         }
-        return $this->userRepository->actualizar($usuario, ['estado' => $estado]);
+        return $this->actualizarConAuditoria($usuario, ['estado' => $estado], 'cambiar_estado', 'Se modificó el estado del usuario.', $usuarioAutenticado);
     }
 
     public function cambiarRol(User $usuario, int $rolId, User $usuarioAutenticado): bool
     {
         $this->validarRolAsignable($rolId, $usuarioAutenticado);
-        return $this->userRepository->actualizar($usuario, ['rol_id' => $rolId]);
+        return $this->actualizarConAuditoria($usuario, ['rol_id' => $rolId], 'cambiar_rol', 'Se modificó el rol del usuario.', $usuarioAutenticado);
     }
 
     public function cambiarEntidad(User $usuario, ?int $entidadId): bool
     {
-        return $this->userRepository->actualizar($usuario, ['entidad_id' => $entidadId]);
+        return $this->actualizarConAuditoria($usuario, ['entidad_id' => $entidadId], 'cambiar_entidad', 'Se modificó la entidad asignada al usuario.');
     }
 
     public function cambiarPassword(User $usuario, string $password): bool
     {
-        return $this->userRepository->actualizar($usuario, ['password' => Hash::make($password)]);
+        return DB::transaction(function () use ($usuario, $password) {
+            $actor = $this->auditoria->actor();
+            User::query()->whereKey($usuario->id)->lockForUpdate()->firstOrFail();
+            $usuario->refresh();
+            $resultado = $this->userRepository->actualizar($usuario, ['password' => Hash::make($password)]);
+            if ($resultado) {
+                $this->auditoria->cambioPassword($usuario, $actor);
+            }
+            return $resultado;
+        });
+    }
+
+    private function actualizarConAuditoria(User $usuario, array $datos, string $accion, string $descripcion, ?User $usuarioAutenticado = null): bool
+    {
+        return DB::transaction(function () use ($usuario, $datos, $accion, $descripcion, $usuarioAutenticado) {
+            $actor = $this->auditoria->actor($usuarioAutenticado);
+            User::query()->whereKey($usuario->id)->lockForUpdate()->firstOrFail();
+            $usuario->refresh();
+            $antes = $this->auditoria->datos($usuario);
+            $entidadAnterior = $usuario->entidad_id;
+            $resultado = $this->userRepository->actualizar($usuario, $datos);
+            if (!$resultado) { return false; }
+            $usuario->refresh();
+            $despues = $this->auditoria->datos($usuario);
+            $this->auditoria->registrar($usuario, $accion, $descripcion, $actor, $antes, $despues, $usuario->entidad_id);
+            // La institución de origen también conserva evidencia del traslado.
+            if ($entidadAnterior !== null && $entidadAnterior !== $usuario->entidad_id) {
+                $this->auditoria->registrar($usuario, $accion, $descripcion, $actor, $antes, $despues, $entidadAnterior);
+            }
+            return true;
+        });
     }
 
     private function validarRolAsignable(int $rolId, User $usuarioAutenticado): void
