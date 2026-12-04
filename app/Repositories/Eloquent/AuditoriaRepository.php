@@ -10,6 +10,13 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AuditoriaRepository implements AuditoriaRepositoryInterface
 {
+    // Limitar la consulta antes de materializar los registros.
+    public function obtenerExportacion(?int $entidadId, bool $alcanceGlobal, array $filtros, int $limite): \Illuminate\Support\Collection
+    {
+        return $this->consultaFiltrada($entidadId, $alcanceGlobal, $filtros)
+            ->orderByDesc('created_at')->orderByDesc('id')->limit($limite)->get();
+    }
+
     public function registrar(array $datos): Auditoria
     {
         return Auditoria::create($datos);
@@ -20,7 +27,7 @@ class AuditoriaRepository implements AuditoriaRepositoryInterface
         $porPagina = in_array($porPagina, [7, 10, 15], true) ? $porPagina : 7;
         return $this->consultaFiltrada($entidadId, $alcanceGlobal, $filtros)
             ->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate($porPagina)->appends([...array_diff_key($filtros, ['solo_cambios' => true]), 'per_page' => $porPagina]);
+            ->paginate($porPagina)->appends([...array_diff_key($filtros, ['solo_cambios' => true, 'recurso_tipo' => true, 'recurso_id' => true]), 'per_page' => $porPagina]);
     }
 
     public function obtenerPorId(int $id, ?int $entidadId, bool $alcanceGlobal = false): Auditoria
@@ -85,7 +92,7 @@ class AuditoriaRepository implements AuditoriaRepositoryInterface
                 $q->whereNotNull('valores_anteriores')->orWhereNotNull('valores_nuevos');
             });
         }
-        foreach (['modulo', 'accion', 'resultado'] as $campo) {
+        foreach (['modulo', 'accion', 'resultado', 'recurso_tipo', 'recurso_id'] as $campo) {
             if (isset($filtros[$campo]) && $filtros[$campo] !== '') {
                 $query->where($campo, $filtros[$campo]);
             }

@@ -72,6 +72,13 @@
             </div>
             <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
                 <span class="mr-auto text-xs text-gray-500">Resumen correspondiente a los filtros aplicados.</span>
+                @foreach (['excel' => 'Excel', 'pdf' => 'PDF'] as $formato => $nombre)
+                    <a href="{{ route('auditoria.exportar', ['seccion' => $seccion, 'formato' => $formato, ...$filtros]) }}"
+                       class="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-100">
+                        <i class="bi {{ $formato === 'excel' ? 'bi-file-earmark-excel text-green-700' : 'bi-file-earmark-pdf text-red-700' }}"></i>
+                        {{ $nombre }}
+                    </a>
+                @endforeach
                 <a href="{{ route($rutaConsulta) }}" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100">Limpiar</a>
                 <button type="submit" class="rounded-md bg-[#024687] px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-800"><i class="bi bi-funnel"></i> Filtrar</button>
             </div>

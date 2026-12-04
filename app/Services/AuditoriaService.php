@@ -90,6 +90,41 @@ class AuditoriaService
         return [...$this->auditoriaRepository->obtenerDashboard($usuario->entidad_id, $global), 'esGlobal' => $global];
     }
 
+    // El registro de origen debe ser visible para el usuario autenticado.
+    public function filtrosRecurso(User $usuario, int $id): array
+    {
+        $registro = $this->obtenerDetalle($id, $usuario);
+
+        abort_if(
+            $registro->modulo === 'seguridad'
+                || $registro->recurso_tipo === null || $registro->recurso_tipo === ''
+                || $registro->recurso_id === null || $registro->recurso_id === '',
+            404
+        );
+
+        return [
+            'modulo' => $registro->modulo,
+            'recurso_tipo' => $registro->recurso_tipo,
+            'recurso_id' => $registro->recurso_id,
+        ];
+    }
+
+    public function obtenerExportacion(User $usuario, array $filtros, int $limite): \Illuminate\Support\Collection
+    {
+        $this->validarAcceso($usuario);
+
+        $registros = $this->auditoriaRepository->obtenerExportacion(
+            $usuario->entidad_id,
+            $this->tienePermiso($usuario, 'ver_global'),
+            $filtros,
+            $limite + 1
+        );
+
+        abort_if($registros->count() > $limite, 422, 'Reduzca el rango de fechas o aplique filtros antes de exportar.');
+
+        return $registros;
+    }
+
     private function validarAcceso(User $usuario): void
     {
         abort_unless($usuario->estado === 'Activo' && $this->tienePermiso($usuario, 'ver'), 403, 'No tiene autorización para consultar auditorías.');

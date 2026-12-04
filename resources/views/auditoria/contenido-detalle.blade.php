@@ -11,6 +11,11 @@
     };
 @endphp
 <div class="space-y-4 text-sm">
+    @if (!request()->routeIs('auditoria.recurso') && $registro->modulo !== 'seguridad' && $registro->recurso_tipo !== null && $registro->recurso_tipo !== '' && $registro->recurso_id !== null && $registro->recurso_id !== '')
+        <a href="{{ route('auditoria.recurso', $registro->id) }}" class="inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-blue-700 hover:bg-gray-100">
+            <i class="bi bi-clock-history"></i> Ver historial del recurso
+        </a>
+    @endif
     <div class="rounded-md border border-gray-200 bg-gray-50 p-3">
         <p class="font-medium text-gray-800">{{ $registro->descripcion }}</p>
         <p class="mt-1 text-xs text-gray-500">{{ $registro->created_at?->copy()->timezone('America/Guayaquil')->format('d/m/Y H:i:s') }} · Ecuador continental</p>
@@ -27,7 +32,7 @@
                     <thead class="bg-gray-100 text-gray-700"><tr><th class="w-1/4 p-2 text-left">Campo</th><th class="p-2 text-left">Anterior</th><th class="p-2 text-left">Nuevo</th></tr></thead>
                     <tbody>
                         @foreach($campos as $campo)
-                            <tr class="border-t border-gray-200 align-top"><th scope="row" class="break-words p-2 text-left font-medium text-gray-700">{{ ucfirst(str_replace('_',' ',$campo)) }}</th><td class="whitespace-pre-wrap break-words bg-red-50 p-2 text-gray-800">{{ $formatear($antes,$campo) }}</td><td class="whitespace-pre-wrap break-words bg-green-50 p-2 text-gray-800">{{ $formatear($despues,$campo) }}</td></tr>
+                            <tr class="border-t border-gray-200 align-top"><th scope="row" class="break-words p-2 text-left font-medium text-gray-700">{{ ucfirst(str_replace('_',' ',$campo)) }}<div class="mt-1 text-xs font-normal text-gray-500">{{ !array_key_exists($campo, $antes) ? 'Agregado' : (!array_key_exists($campo, $despues) ? 'Retirado' : ($antes[$campo] === $despues[$campo] ? 'Sin cambio' : 'Modificado')) }}</div></th><td class="whitespace-pre-wrap break-words bg-red-50 p-2 text-gray-800">{{ $formatear($antes,$campo) }}</td><td class="whitespace-pre-wrap break-words bg-green-50 p-2 text-gray-800">{{ $formatear($despues,$campo) }}</td></tr>
                         @endforeach
                     </tbody>
                 </table>
