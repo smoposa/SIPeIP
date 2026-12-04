@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Services\AuditoriaSeguridadService;
 use Illuminate\Auth\Events\Lockout;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -14,19 +14,11 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
@@ -35,115 +27,110 @@ class LoginRequest extends FormRequest
         ];
     }
 
-    /**
-     * Attempt to authenticate the request's credentials.
-     *
-     * @throws ValidationException
-     */
+    /** Registrar solicitudes rechazadas por validación. */
+    protected function failedValidation(\Illuminate\Contracts\Validation\Validator $validator)
+    {
+        app(AuditoriaSeguridadService::class)->registrar(
+            'login_fallido',
+            'Solicitud de inicio de sesión con datos inválidos.',
+            'Fallido'
+        );
+
+        parent::failedValidation($validator);
+    }
+
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
-        $usuario = User::with([
-            'rol',
-            'entidad',
-        ])->where(
-            'email',
-            $this->input('email')
-        )->first();
+        $usuario = User::with(['rol', 'entidad'])
+            ->where('email', $this->input('email'))->first();
 
-        /*
-         * Usuario no existe o contraseña incorrecta.
-         */
-        if (
-            !$usuario ||
-            !Hash::check(
-                $this->input('password'),
-                $usuario->password
-            )
-        ) {
-            RateLimiter::hit($this->throttleKey());
-
-            throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
-            ]);
+        if (!$usuario || !Hash::check($this->input('password'), $usuario->password)) {
+            $this->rechazar(
+                $usuario,
+                'login_fallido',
+                'Intento de acceso con credenciales incorrectas.',
+                trans('auth.failed'),
+                'Fallido'
+            );
         }
 
-        /*
-         * Usuario deshabilitado.
-         */
         if ($usuario->estado !== 'Activo') {
-            RateLimiter::hit($this->throttleKey());
-
-            throw ValidationException::withMessages([
-                'email' => 'Su usuario se encuentra deshabilitado. Comuníquese con el administrador del sistema.',
-            ]);
+            $this->rechazar(
+                $usuario,
+                'login_usuario_inactivo',
+                'Intento de acceso a una cuenta deshabilitada.',
+                'Su usuario se encuentra deshabilitado. Comuníquese con el administrador del sistema.'
+            );
         }
 
-        /*
-         * Administradores globales y del sistema
-         * pueden ingresar independientemente del
-         * estado de su entidad.
-         */
+        if (!$usuario->rol || $usuario->rol->estado !== 'Activo') {
+            $this->rechazar(
+                $usuario,
+                'login_rol_inactivo',
+                'Intento de acceso con un rol inválido o deshabilitado.',
+                'El rol asignado a su usuario se encuentra deshabilitado. Comuníquese con el administrador del sistema.'
+            );
+        }
+
         $esAdministradorGlobal = in_array(
-            $usuario->rol?->codigo,
-            [
-                'ADMIN_GLOBAL',
-                'ADMIN_SISTEMA',
-            ],
+            $usuario->rol->codigo,
+            ['ADMIN_GLOBAL', 'ADMIN_SISTEMA'],
             true
         );
 
-        /*
-         * Usuarios institucionales requieren
-         * una entidad activa.
-         */
-        if (
-            !$esAdministradorGlobal &&
-            (
-                !$usuario->entidad ||
-                $usuario->entidad->estado !== 'Activo'
-            )
-        ) {
-            RateLimiter::hit($this->throttleKey());
-
-            throw ValidationException::withMessages([
-                'email' => 'La institución asociada a su usuario se encuentra deshabilitada. Comuníquese con el administrador del sistema.',
-            ]);
+        if (!$esAdministradorGlobal && (!$usuario->entidad || $usuario->entidad->estado !== 'Activo')) {
+            $this->rechazar(
+                $usuario,
+                'login_entidad_inactiva',
+                'Intento de acceso sin una institución activa.',
+                'La institución asociada a su usuario se encuentra deshabilitada. Comuníquese con el administrador del sistema.'
+            );
         }
 
-        /*
-         * Autenticación final.
-         */
-        Auth::login(
-            $usuario,
-            $this->boolean('remember')
-        );
-
-        RateLimiter::clear(
-            $this->throttleKey()
-        );
+        Auth::login($usuario, $this->boolean('remember'));
+        RateLimiter::clear($this->throttleKey());
     }
 
-    /**
-     * Ensure the login request is not rate limited.
-     *
-     * @throws ValidationException
-     */
+    private function rechazar(
+        ?User $usuario,
+        string $accion,
+        string $descripcion,
+        string $mensaje,
+        string $resultado = 'Denegado'
+    ): never {
+        RateLimiter::hit($this->throttleKey());
+
+        // La cuenta solicitada no es necesariamente el autor del intento.
+        app(AuditoriaSeguridadService::class)->registrar(
+            accion: $accion,
+            descripcion: $descripcion,
+            resultado: $resultado,
+            cuenta: $usuario
+        );
+
+        throw ValidationException::withMessages(['email' => $mensaje]);
+    }
+
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts(
-            $this->throttleKey(),
-            5
-        )) {
+        if (!RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn(
-            $this->throttleKey()
+        $usuario = User::where('email', $this->input('email'))->first();
+
+        app(AuditoriaSeguridadService::class)->registrar(
+            accion: 'login_bloqueado',
+            descripcion: 'Acceso bloqueado temporalmente por múltiples intentos.',
+            resultado: 'Denegado',
+            cuenta: $usuario
         );
+
+        $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
@@ -153,15 +140,8 @@ class LoginRequest extends FormRequest
         ]);
     }
 
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
     public function throttleKey(): string
     {
-        return Str::transliterate(
-            Str::lower(
-                $this->string('email')
-            ) . '|' . $this->ip()
-        );
+        return Str::transliterate(Str::lower($this->string('email').'|'.$this->ip()));
     }
 }

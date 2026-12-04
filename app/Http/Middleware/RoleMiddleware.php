@@ -2,31 +2,38 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AuditoriaSeguridadService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
 {
-    /**
-     * Handle an incoming request.
-     */
     public function handle(Request $request, Closure $next, string $modulo): Response
     {
-        // Verificar que exista un usuario autenticado
         if (!auth()->check()) {
             return redirect()->route('login');
         }
 
-        // Obtener el rol del usuario
         $rol = auth()->user()->rol;
 
         if (!$rol || $rol->estado !== 'Activo') {
+            app(AuditoriaSeguridadService::class)->registrar(
+                'acceso_denegado',
+                'Acceso rechazado por rol inválido al módulo: '.$modulo,
+                'Denegado',
+                $request->user()
+            );
             abort(403, 'El usuario no tiene un rol válido asignado.');
         }
 
-        // Verificar autorización
         if (!puedeVer($modulo)) {
+            app(AuditoriaSeguridadService::class)->registrar(
+                'acceso_denegado',
+                'Acceso rechazado por falta de permiso al módulo: '.$modulo,
+                'Denegado',
+                $request->user()
+            );
             abort(403, 'No tiene permisos para acceder a este módulo.');
         }
 
