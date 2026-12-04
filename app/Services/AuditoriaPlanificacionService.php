@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\{AgendaOds, Ods, OdsMeta, Pnd, PndEje, PndObjetivo, PndPolitica, PndEstrategia, PndMeta, Macrosector, Sector, Subsector, Plan, Objetivo, Meta, Indicador, User};
+use App\Models\{AgendaOds, Ods, OdsMeta, Pnd, PndEje, PndObjetivo, PndPolitica, PndEstrategia, PndMeta, Macrosector, Sector, Subsector, Plan, Objetivo, Meta, Indicador, User, Programa, Proyecto, Avance, Presupuesto};
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
@@ -14,6 +14,8 @@ class AuditoriaPlanificacionService
         PndPolitica::class => 'pnd', PndEstrategia::class => 'pnd', PndMeta::class => 'pnd',
         Macrosector::class => 'clasificacion_inversion', Sector::class => 'clasificacion_inversion', Subsector::class => 'clasificacion_inversion',
         Plan::class => 'planes', Objetivo::class => 'objetivos', Meta::class => 'metas', Indicador::class => 'indicadores',
+        Programa::class => 'programas', Proyecto::class => 'proyectos',
+        Avance::class => 'avances', Presupuesto::class => 'presupuestos',
     ];
 
     public function __construct(private readonly AuditoriaService $auditoriaService) {}
@@ -32,6 +34,9 @@ class AuditoriaPlanificacionService
             $cambiosAntes = [];
             $cambiosDespues = [];
             foreach ($despues as $campo => $valor) {
+                if ($campo === 'updated_by' && ($nuevo instanceof Avance || $nuevo instanceof Presupuesto)) {
+                    continue; // El autor ya se conserva en usuario_id de auditoría.
+                }
                 if (($antes[$campo] ?? null) !== $valor) {
                     $cambiosAntes[$campo] = $antes[$campo] ?? null;
                     $cambiosDespues[$campo] = $valor;
@@ -44,9 +49,24 @@ class AuditoriaPlanificacionService
             $despues = $cambiosDespues;
         }
 
-        $accion = $anterior === null ? 'crear' : (
-            array_keys($despues) === ['estado'] ? 'cambiar_estado' : 'editar'
-        );
+        $accion = $anterior === null ? 'crear' : 'editar';
+        if ($anterior !== null) {
+            $campos = array_keys($despues);
+            if ($campos === ['estado']) {
+                $accion = 'cambiar_estado';
+            } elseif ($campos === ['estado_administrativo']) {
+                $accion = 'cambiar_estado_administrativo';
+            } elseif ($campos === ['estado_proceso']) {
+                $accion = 'cambiar_estado_proceso';
+            }
+            if (($nuevo instanceof Avance || $nuevo instanceof Presupuesto) && isset($despues['estado'])) {
+                if ($despues['estado'] === 'Cerrado') {
+                    $accion = 'cerrar';
+                } elseif (($antes['estado'] ?? null) === 'Cerrado' && $despues['estado'] === 'Borrador') {
+                    $accion = 'reabrir';
+                }
+            }
+        }
         $this->registrar($actor, $nuevo, $entidadId, $accion, $antes, $despues);
     }
 
@@ -64,6 +84,20 @@ class AuditoriaPlanificacionService
 
     private function entidad(Model $modelo): ?int
     {
+        // La entidad se obtiene del registro, no de la sesión.
+        if ($modelo instanceof Programa || $modelo instanceof Proyecto || $modelo instanceof Avance || $modelo instanceof Presupuesto) {
+            $entidadId = (int) $modelo->entidad_id;
+            if (!$entidadId) {
+                throw new LogicException('El registro de inversión no tiene entidad propietaria.');
+            }
+            if ($modelo instanceof Proyecto && (int) $modelo->programa()->firstOrFail()->entidad_id !== $entidadId) {
+                throw new LogicException('El proyecto y su programa deben pertenecer a la misma entidad.');
+            }
+            if (($modelo instanceof Avance || $modelo instanceof Presupuesto) && (int) $modelo->proyecto()->firstOrFail()->entidad_id !== $entidadId) {
+                throw new LogicException('El seguimiento y su proyecto deben pertenecer a la misma entidad.');
+            }
+            return $entidadId;
+        }
         $plan = match (true) {
             $modelo instanceof Plan => $modelo,
             $modelo instanceof Objetivo => $modelo->plan()->firstOrFail(),
@@ -89,6 +123,10 @@ class AuditoriaPlanificacionService
             'editar' => 'Actualización de registro',
             'cambiar_estado' => 'Cambio de estado del registro',
             'eliminar' => 'Eliminación de registro',
+            'cambiar_estado_administrativo' => 'Cambio de estado administrativo',
+            'cambiar_estado_proceso' => 'Cambio de estado del proceso',
+            'cerrar' => 'Cierre del registro de seguimiento',
+            'reabrir' => 'Reapertura del registro de seguimiento',
         };
         $this->auditoriaService->registrar(
             modulo: $modulo,

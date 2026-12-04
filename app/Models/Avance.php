@@ -3,10 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Avance extends Model
+class Avance extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -17,10 +16,8 @@ class Avance extends Model
     ];
 
     protected $casts = [
-        'anio' => 'integer',
-        'fecha_corte' => 'date',
-        'valor_programado' => 'decimal:4',
-        'valor_ejecutado' => 'decimal:4',
+        'anio' => 'integer', 'fecha_corte' => 'date',
+        'valor_programado' => 'decimal:4', 'valor_ejecutado' => 'decimal:4',
     ];
 
     protected $appends = ['porcentaje_cumplimiento', 'alerta'];

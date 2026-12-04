@@ -3,10 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Presupuesto extends Model
+class Presupuesto extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -17,10 +16,8 @@ class Presupuesto extends Model
     ];
 
     protected $casts = [
-        'anio' => 'integer',
-        'fecha_corte' => 'date',
-        'monto_programado' => 'decimal:2',
-        'presupuesto_vigente' => 'decimal:2',
+        'anio' => 'integer', 'fecha_corte' => 'date',
+        'monto_programado' => 'decimal:2', 'presupuesto_vigente' => 'decimal:2',
         'monto_ejecutado' => 'decimal:2',
     ];
 
