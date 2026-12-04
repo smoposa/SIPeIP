@@ -3,10 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class PndEstrategia extends Model
+class PndEstrategia extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -19,9 +18,6 @@ class PndEstrategia extends Model
         'descripcion',
     ];
 
-    /**
-     * Política a la que pertenece la estrategia.
-     */
     public function politica(): BelongsTo
     {
         return $this->belongsTo(PndPolitica::class, 'pnd_politica_id');

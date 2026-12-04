@@ -3,10 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Pnd extends Model
+class Pnd extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -20,9 +19,6 @@ class Pnd extends Model
         'estado',
     ];
 
-    /**
-     * Ejes que pertenecen al PND.
-     */
     public function ejes(): HasMany
     {
         return $this->hasMany(PndEje::class, 'pnd_id');

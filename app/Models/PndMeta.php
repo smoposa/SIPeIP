@@ -3,10 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class PndMeta extends Model
+class PndMeta extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -19,9 +18,6 @@ class PndMeta extends Model
         'descripcion',
     ];
 
-    /**
-     * Objetivo nacional al que pertenece la meta.
-     */
     public function objetivo(): BelongsTo
     {
         return $this->belongsTo(PndObjetivo::class, 'pnd_objetivo_id');

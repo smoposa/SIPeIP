@@ -3,16 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Builder;
 
-class OdsMeta extends Model
+class OdsMeta extends ModeloAuditablePlanificacion
 {
     use HasFactory;
-
-    public function scopeDisponibles(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
-    {
-        return $query->where('estado', 'Activo')->whereHas('ods', fn ($ods) => $ods->disponibles());
-    }
 
     protected $table = 'ods_metas';
 
@@ -21,10 +17,15 @@ class OdsMeta extends Model
         'codigo',
         'nombre',
         'descripcion',
-        'estado'
+        'estado',
     ];
 
-    public function ods()
+    public function scopeDisponibles(Builder $query): Builder
+    {
+        return $query->where('estado', 'Activo')->whereHas('ods', fn ($ods) => $ods->disponibles());
+    }
+
+    public function ods(): BelongsTo
     {
         return $this->belongsTo(Ods::class);
     }

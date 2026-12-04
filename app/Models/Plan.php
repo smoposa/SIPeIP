@@ -3,11 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Plan extends Model
+class Plan extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -33,43 +32,18 @@ class Plan extends Model
         'version' => 'integer',
     ];
 
-    /*
-    |--------------------------------------------------------------------------
-    | Relaciones
-    |--------------------------------------------------------------------------
-    */
-
-    /**
-     * Entidad propietaria del plan institucional.
-     */
     public function entidad(): BelongsTo
     {
-        return $this->belongsTo(
-            Entidad::class,
-            'entidad_id'
-        );
+        return $this->belongsTo(Entidad::class, 'entidad_id');
     }
 
-    /**
-     * Usuario que registró el plan.
-     */
     public function usuario(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'usuario_id'
-        );
+        return $this->belongsTo(User::class, 'usuario_id');
     }
 
-    /**
-     * Objetivos Estratégicos Institucionales
-     * pertenecientes al plan.
-     */
     public function objetivos(): HasMany
     {
-        return $this->hasMany(
-            Objetivo::class,
-            'plan_id'
-        );
+        return $this->hasMany(Objetivo::class, 'plan_id');
     }
 }

@@ -3,12 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Objetivo extends Model
+class Objetivo extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -34,18 +33,12 @@ class Objetivo extends Model
 
     public function pnd(): BelongsTo
     {
-        return $this->belongsTo(
-            PndObjetivo::class,
-            'pnd_id'
-        );
+        return $this->belongsTo(PndObjetivo::class, 'pnd_id');
     }
 
     public function politicaPnd(): BelongsTo
     {
-        return $this->belongsTo(
-            PndPolitica::class,
-            'pnd_politica_id'
-        );
+        return $this->belongsTo(PndPolitica::class, 'pnd_politica_id');
     }
 
     public function ods(): BelongsTo
@@ -55,18 +48,12 @@ class Objetivo extends Model
 
     public function metaOds(): BelongsTo
     {
-        return $this->belongsTo(
-            OdsMeta::class,
-            'ods_meta_id'
-        );
+        return $this->belongsTo(OdsMeta::class, 'ods_meta_id');
     }
 
     public function usuario(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'usuario_id'
-        );
+        return $this->belongsTo(User::class, 'usuario_id');
     }
 
     public function metas(): HasMany
@@ -76,9 +63,6 @@ class Objetivo extends Model
 
     public function programas(): BelongsToMany
     {
-        return $this->belongsToMany(
-            Programa::class,
-            'programa_objetivo'
-        );
+        return $this->belongsToMany(Programa::class, 'programa_objetivo');
     }
 }

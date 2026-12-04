@@ -3,11 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Meta extends Model
+class Meta extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -40,31 +39,21 @@ class Meta extends Model
 
     public function objetivo(): BelongsTo
     {
-        return $this->belongsTo(
-            Objetivo::class
-        );
+        return $this->belongsTo(Objetivo::class);
     }
 
     public function responsable(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'responsable_id'
-        );
+        return $this->belongsTo(User::class, 'responsable_id');
     }
 
     public function usuario(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'usuario_id'
-        );
+        return $this->belongsTo(User::class, 'usuario_id');
     }
 
     public function indicadores(): HasMany
     {
-        return $this->hasMany(
-            Indicador::class
-        );
+        return $this->hasMany(Indicador::class);
     }
 }

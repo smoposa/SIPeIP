@@ -3,11 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class PndEje extends Model
+class PndEje extends ModeloAuditablePlanificacion
 {
     use HasFactory;
 
@@ -21,17 +20,11 @@ class PndEje extends Model
         'descripcion',
     ];
 
-    /**
-     * PND al que pertenece el eje.
-     */
     public function pnd(): BelongsTo
     {
         return $this->belongsTo(Pnd::class, 'pnd_id');
     }
 
-    /**
-     * Objetivos nacionales que pertenecen al eje.
-     */
     public function objetivos(): HasMany
     {
         return $this->hasMany(PndObjetivo::class, 'pnd_eje_id');

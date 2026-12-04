@@ -3,16 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 
-class Ods extends Model
+class Ods extends ModeloAuditablePlanificacion
 {
     use HasFactory;
-
-    public function scopeDisponibles(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
-    {
-        return $query->where('estado', 'Activo')->whereHas('agenda', fn ($agenda) => $agenda->where('estado', 'Activo'));
-    }
 
     protected $table = 'ods';
 
@@ -24,22 +21,23 @@ class Ods extends Model
         'estado',
     ];
 
-    public function agenda(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function scopeDisponibles(Builder $query): Builder
+    {
+        return $query->where('estado', 'Activo')->whereHas('agenda', fn ($agenda) => $agenda->where('estado', 'Activo'));
+    }
+
+    public function agenda(): BelongsTo
     {
         return $this->belongsTo(AgendaOds::class, 'agenda_id');
     }
 
-    // Objetivos Estratégicos Institucionales
-    public function objetivos()
+    public function objetivos(): HasMany
     {
         return $this->hasMany(Objetivo::class);
     }
 
-    // Metas ODS
-    public function metas()
+    public function metas(): HasMany
     {
         return $this->hasMany(OdsMeta::class);
     }
-
-
 }
