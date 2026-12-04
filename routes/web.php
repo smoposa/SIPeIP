@@ -912,4 +912,6 @@ Route::middleware([
 
 }); // Cierre del middleware auth
 
+require __DIR__.'/auditoria.php';
+
 require __DIR__.'/auth.php';

@@ -31,6 +31,7 @@
         'pnd' => 'PND',
         'clasificacion_inversion' => 'Clasificación de inversión',
         'reportes' => 'Reportes',
+        'auditoria' => 'Auditoría',
     ];
 
     $nombreRuta = request()->route()?->getName() ?? '';

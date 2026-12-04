@@ -1,79 +1,132 @@
-<!-- ================= CONFIGURACIÓN ================= -->
+<!-- =====================================================
+     MÓDULO DE CONFIGURACIÓN
+====================================================== -->
 
-@if(puedeVer('usuarios') || puedeVer('roles') || puedeVer('entidades'))
+@if (
+    puedeVer('usuarios')
+    || puedeVer('roles')
+    || puedeVer('entidades')
+)
 
-    <details class="mt-2"
-        {{ request()->routeIs('roles.*')
-        || request()->routeIs('usuarios.*')
-        || request()->routeIs('entidades.*')
-        ? 'open' : '' }}>
+    @php
+        $configuracionActivo = request()->routeIs(
+            'roles.*',
+            'entidades.*',
+            'usuarios.*'
+        );
 
-        <summary class="{{ request()->routeIs('roles.*')
-            || request()->routeIs('usuarios.*')
-            || request()->routeIs('entidades.*')
-            ? 'sidebar-active'
-            : 'sidebar-group' }}">
-
-            <div class="flex items-center gap-3">
-
-                <i class="bi bi-gear"></i>
-
-                <span>Configuración</span>
-
-            </div>
-
-            <i class="bi bi-chevron-down text-sm"></i>
-
-        </summary>
-
-        <div class="ml-4 mt-1 space-y-0.5">
-
-            <!-- Roles -->
-            @if(puedeVer('roles'))
-
-                <a href="{{ route('roles.index') }}"
-                   class="{{ request()->routeIs('roles.*')
-                        ? 'sidebar-submenu-active'
-                        : 'sidebar-submenu' }}">
-
-                    Roles
-
-                </a>
-
-            @endif
+        $submenusConfiguracion = [
+            [
+                'nombre' => 'Roles',
+                'modulo' => 'roles',
+                'ruta'   => 'roles.index',
+                'patron' => 'roles.*',
+            ],
+            [
+                'nombre' => 'Entidades',
+                'modulo' => 'entidades',
+                'ruta'   => 'entidades.index',
+                'patron' => 'entidades.*',
+            ],
+            [
+                'nombre' => 'Usuarios',
+                'modulo' => 'usuarios',
+                'ruta'   => 'usuarios.index',
+                'patron' => 'usuarios.*',
+            ],
+        ];
+    @endphp
 
 
-            <!-- Entidades -->
-            @if(puedeVer('entidades'))
+    <div
+        x-data="{
+            abierto: {{ $configuracionActivo ? 'true' : 'false' }}
+        }"
+    >
 
-                <a href="{{ route('entidades.index') }}"
-                   class="{{ request()->routeIs('entidades.*')
-                        ? 'sidebar-submenu-active'
-                        : 'sidebar-submenu' }}">
+        <!-- Módulo principal -->
+        <button
+            type="button"
+            title="Configuración"
+            @click="
+                sidebarCollapsed
+                    ? (sidebarCollapsed = false, abierto = true)
+                    : (abierto = !abierto)
+            "
+            :aria-expanded="abierto && !sidebarCollapsed"
+            class="w-full {{ $configuracionActivo
+                ? 'sidebar-link-active'
+                : 'sidebar-link' }}"
+            :class="sidebarCollapsed
+                ? '!justify-center !gap-0 !px-0'
+                : ''"
+        >
 
-                    Entidades
+            <!-- Ícono principal -->
+            <i
+                class="bi bi-gear flex-shrink-0"
+                aria-hidden="true"
+            ></i>
 
-                </a>
+            <!-- Nombre del módulo -->
+            <span
+                x-show="!sidebarCollapsed"
+                x-cloak
+                class="flex-1 text-left whitespace-nowrap"
+            >
+                Configuración
+            </span>
 
-            @endif
+            <!-- Flecha desplegable -->
+            <i
+                x-show="!sidebarCollapsed"
+                x-cloak
+                class="bi"
+                :class="abierto
+                    ? 'bi-chevron-up'
+                    : 'bi-chevron-down'"
+                aria-hidden="true"
+            ></i>
+
+        </button>
 
 
-            <!-- Usuarios -->
-            @if(puedeVer('usuarios'))
+        <!-- =================================================
+             SUBMENÚS DE CONFIGURACIÓN
+        ================================================== -->
 
-                <a href="{{ route('usuarios.index') }}"
-                   class="{{ request()->routeIs('usuarios.*')
-                        ? 'sidebar-submenu-active'
-                        : 'sidebar-submenu' }}">
+        <div
+            x-show="abierto && !sidebarCollapsed"
+            x-cloak
+            class="space-y-0.5 py-1"
+        >
 
-                    Usuarios
+            @foreach ($submenusConfiguracion as $submenu)
 
-                </a>
+                @if (puedeVer($submenu['modulo']))
 
-            @endif
+                    <a
+                        href="{{ route($submenu['ruta']) }}"
+                        title="{{ $submenu['nombre'] }}"
+                        @if (request()->routeIs($submenu['patron']))
+                            aria-current="page"
+                        @endif
+                        class="block py-2 pl-9 pr-3 text-xs
+                            {{ request()->routeIs($submenu['patron'])
+                                ? 'bg-blue-100 font-semibold text-[#024687]'
+                                : 'text-gray-700 hover:bg-gray-200' }}"
+                    >
+
+                        {{ $submenu['nombre'] }}
+
+                    </a>
+
+                @endif
+
+            @endforeach
 
         </div>
 
-    </details>
+    </div>
 
 @endif
