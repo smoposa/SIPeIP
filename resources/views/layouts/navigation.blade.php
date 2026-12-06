@@ -158,20 +158,6 @@
 
                     <x-slot name="content">
 
-                        <!-- Información del usuario -->
-                        <div class="border-b border-gray-100 px-4 py-3">
-
-                            <p class="truncate text-sm font-semibold text-gray-800">
-                                {{ $nombreCompleto }}
-                            </p>
-
-                            <p class="mt-1 truncate text-xs text-gray-500">
-                                {{ $usuario->email }}
-                            </p>
-
-                        </div>
-
-
                         <!-- Mi perfil -->
                         <x-dropdown-link :href="route('profile.edit')">
 

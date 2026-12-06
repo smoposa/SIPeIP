@@ -52,13 +52,20 @@
                     </div>
 
                     <!-- FOOTER -->
-                    <div class="pb-2 flex flex-col items-center">
-                        <img src="{{ asset('images/footer.png') }}"
-                            alt="Gobierno del Ecuador"
-                            class="h-16 mb-3">
-                            <div class="text-sm text-gray-300">
-                                Versión 1.0
-                            </div>
+                    <div class="w-full px-3 pb-2 flex flex-col items-center">
+
+                        <div class="w-full bg-white flex items-center justify-center mb-3">
+
+                            <img src="{{ asset('images/footer.png') }}"
+                                alt="Gobierno del Ecuador"
+                                class="h-16 max-w-full object-contain">
+
+                        </div>
+
+                        <div class="text-sm text-gray-300">
+                            Versión 1.0
+                        </div>
+
                     </div>
 
                 </div>

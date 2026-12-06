@@ -160,9 +160,9 @@
                     Administración
                 </div>
 
-                @include('layouts.partials.sidebar.catalogos')
-
                 @include('layouts.partials.sidebar.configuracion')
+                
+                @include('layouts.partials.sidebar.catalogos')
 
                 @include('layouts.partials.sidebar.auditoria')
 
