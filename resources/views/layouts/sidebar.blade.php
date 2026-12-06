@@ -1,8 +1,37 @@
+
 <div class="flex h-screen flex-col bg-[#f3f2f1]">
+
+    <!-- =====================================================
+         PERMISOS DE LAS SECCIONES
+    ====================================================== -->
+
+    @php
+        $mostrarGestionInstitucional =
+            puedeVer('planes')
+            || puedeVer('objetivos')
+            || puedeVer('metas')
+            || puedeVer('indicadores')
+            || puedeVer('programas')
+            || puedeVer('proyectos')
+            || puedeVer('avances')
+            || puedeVer('presupuestos')
+            || puedeVer('reportes');
+
+        $mostrarAdministracion =
+            puedeVer('ods')
+            || puedeVer('pnd')
+            || puedeVer('clasificacion_inversion')
+            || puedeVer('usuarios')
+            || puedeVer('roles')
+            || puedeVer('entidades')
+            || puedeVer('auditoria');
+    @endphp
+
 
     <!-- =====================================================
          LOGOTIPO
     ====================================================== -->
+
     <div class="h-[72px] flex-shrink-0 border-b border-gray-200">
 
         <!-- Logo completo -->
@@ -50,7 +79,8 @@
     <!-- =====================================================
          MENÚ PRINCIPAL
     ====================================================== -->
-    <nav class="flex-1 overflow-y-auto overflow-x-hidden py-3">
+
+    <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-3">
 
         <!-- Inicio -->
         <a
@@ -77,26 +107,76 @@
         </a>
 
 
-        <!-- Secciones del sistema -->
-        @include('layouts.partials.sidebar.configuracion')
+        <!-- =================================================
+             GESTIÓN INSTITUCIONAL
+        ================================================== -->
 
-        @include('layouts.partials.sidebar.catalogos')
+        @if ($mostrarGestionInstitucional)
 
-        @include('layouts.partials.sidebar.planificacion')
+            <div class="mt-3">
 
-        @include('layouts.partials.sidebar.inversion')
+                <div
+                    x-show="!sidebarCollapsed"
+                    x-cloak
+                    class="sidebar-section-title"
+                >
+                    Gestión institucional
+                </div>
 
-        @include('layouts.partials.sidebar.seguimiento')
+                @include('layouts.partials.sidebar.planificacion')
 
-        @include('layouts.partials.sidebar.reportes')
+                @include('layouts.partials.sidebar.inversion')
 
-        @include('layouts.partials.sidebar.auditoria')
+                @include('layouts.partials.sidebar.seguimiento')
+
+                @include('layouts.partials.sidebar.reportes')
+
+            </div>
+
+        @endif
+
+
+        <!-- =================================================
+             ADMINISTRACIÓN
+        ================================================== -->
+
+        @if ($mostrarAdministracion)
+
+            <div class="mt-3">
+
+                <!-- Separador de secciones -->
+                @if ($mostrarGestionInstitucional)
+
+                    <div class="sidebar-section-divider"></div>
+
+                @endif
+
+
+                <div
+                    x-show="!sidebarCollapsed"
+                    x-cloak
+                    class="sidebar-section-title"
+                >
+                    Administración
+                </div>
+
+                @include('layouts.partials.sidebar.catalogos')
+
+                @include('layouts.partials.sidebar.configuracion')
+
+                @include('layouts.partials.sidebar.auditoria')
+
+            </div>
+
+        @endif
 
     </nav>
+
 
     <!-- =====================================================
          CERRAR SESIÓN
     ====================================================== -->
+
     <div
         class="flex-shrink-0 border-t border-gray-200"
         :class="sidebarCollapsed ? 'p-2' : 'p-3'"

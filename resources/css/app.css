@@ -244,3 +244,29 @@
 .sidebar-submenu-item-active::before {
     @apply bg-[#024687];
 }
+
+
+
+/* ==========================================================
+   SECCIONES DEL SIDEBAR
+========================================================== */
+
+.sidebar-section-title {
+    @apply px-5 pb-2 pt-1
+           text-[10px] font-semibold uppercase
+           tracking-wider text-gray-500
+           whitespace-nowrap;
+}
+
+.sidebar-section-divider {
+    @apply mx-5 mb-3 border-t border-gray-200;
+}
+
+
+/* ----------------------------------------------------------
+   Separador en modo compacto
+---------------------------------------------------------- */
+
+.sidebar-collapsed .sidebar-section-divider {
+    @apply mx-3;
+}
