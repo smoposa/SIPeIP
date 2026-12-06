@@ -91,8 +91,8 @@
                 x-cloak
                 class="bi"
                 :class="abierto
-                    ? 'bi-chevron-up'
-                    : 'bi-chevron-down'"
+                    ? 'bi-chevron-down'
+                    : 'bi-chevron-right'"
                 aria-hidden="true"
             ></i>
 
@@ -106,7 +106,7 @@
         <div
             x-show="abierto && !sidebarCollapsed"
             x-cloak
-            class="space-y-0.5 py-1"
+            class="sidebar-submenu-container"
         >
 
             @foreach ($submenusPlanificacion as $submenu)
@@ -119,10 +119,10 @@
                         @if (request()->routeIs($submenu['patron']))
                             aria-current="page"
                         @endif
-                        class="block py-2 pl-9 pr-3 text-xs
+                        class="sidebar-submenu-item
                             {{ request()->routeIs($submenu['patron'])
-                                ? 'bg-blue-100 font-semibold text-[#024687]'
-                                : 'text-gray-700 hover:bg-gray-200' }}"
+                                ? 'sidebar-submenu-item-active'
+                                : '' }}"
                     >
 
                         {{ $submenu['nombre'] }}

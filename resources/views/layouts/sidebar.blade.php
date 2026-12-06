@@ -94,52 +94,52 @@
 
     </nav>
 
-
     <!-- =====================================================
-         USUARIO AUTENTICADO
+         CERRAR SESIÓN
     ====================================================== -->
     <div
         class="flex-shrink-0 border-t border-gray-200"
-        :class="sidebarCollapsed ? 'p-2' : 'p-4'"
+        :class="sidebarCollapsed ? 'p-2' : 'p-3'"
     >
 
-        <!-- Información completa del usuario -->
-        <div
-            x-show="!sidebarCollapsed"
-            x-cloak
-            class="text-center"
-        >
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
 
-            <div class="truncate text-sm font-semibold text-gray-800">
-                {{ Auth::user()->name ?? 'Usuario' }}
-            </div>
-
-            <div class="truncate text-xs text-gray-500">
-                {{ Auth::user()->rol?->nombre ?? 'Sin rol asignado' }}
-            </div>
-
-        </div>
-
-
-        <!-- Usuario en modo compacto -->
-        <div
-            x-show="sidebarCollapsed"
-            x-cloak
-            class="flex justify-center"
-            title="{{ Auth::user()->name ?? 'Usuario' }} — {{ Auth::user()->rol?->nombre ?? 'Sin rol asignado' }}"
-        >
-
-            <div
-                class="flex h-9 w-9 items-center justify-center
-                       rounded-full bg-white text-[#024687]
-                       shadow-sm ring-1 ring-gray-200"
+            <button
+                type="submit"
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                class="group flex w-full items-center
+                       rounded-lg px-3 py-3
+                       text-sm font-medium text-[#c43d3d]
+                       transition-colors duration-200
+                       hover:bg-[#fbe8e8]
+                       focus-visible:outline-none
+                       focus-visible:ring-2
+                       focus-visible:ring-[#024687]"
+                :class="sidebarCollapsed
+                    ? 'justify-center gap-0'
+                    : 'justify-start gap-3'"
             >
 
-                <i class="bi bi-person text-lg"></i>
+                <i
+                    class="bi bi-box-arrow-right
+                           flex-shrink-0 text-lg
+                           transition-colors duration-200
+                           group-hover:text-[#024687]"
+                ></i>
 
-            </div>
+                <span
+                    x-show="!sidebarCollapsed"
+                    x-cloak
+                    class="whitespace-nowrap"
+                >
+                    Cerrar sesión
+                </span>
 
-        </div>
+            </button>
+
+        </form>
 
     </div>
 

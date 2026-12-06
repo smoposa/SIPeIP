@@ -210,3 +210,37 @@
 .sidebar-collapsed summary::-webkit-details-marker {
     display: none;
 }
+
+
+/* ==========================================================
+   DISEÑO DE SUBMENÚS DEL SIDEBAR
+========================================================== */
+
+.sidebar-submenu-container {
+    @apply ml-7 mr-3 my-1 space-y-0.5
+           border-l border-gray-300 py-1;
+}
+
+.sidebar-submenu-item {
+    @apply flex items-center gap-3
+           ml-2 rounded-md px-3 py-2
+           text-xs text-gray-700
+           transition-colors duration-200
+           hover:bg-gray-200
+           hover:text-[#024687];
+}
+
+.sidebar-submenu-item::before {
+    content: '';
+
+    @apply h-1 w-1 flex-shrink-0
+           rounded-full bg-gray-400;
+}
+
+.sidebar-submenu-item-active {
+    @apply bg-blue-100 font-semibold text-[#024687];
+}
+
+.sidebar-submenu-item-active::before {
+    @apply bg-[#024687];
+}
