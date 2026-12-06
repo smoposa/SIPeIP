@@ -2,209 +2,433 @@
 
 namespace App\Services;
 
-use App\Models\{
-    Avance,
-    Indicador,
-    Meta,
-    Objetivo,
-    Ods,
-    Plan,
-    PndObjetivo,
-    Presupuesto,
-    Programa,
-    Proyecto,
-    User
-};
+use App\Models\Avance;
+use App\Models\Indicador;
+use App\Models\Meta;
+use App\Models\Objetivo;
+use App\Models\Plan;
+use App\Models\Presupuesto;
+use App\Models\Programa;
+use App\Models\Proyecto;
+use App\Models\User;
 
 class DashboardService
 {
+    /**
+     * Información disponible para el dashboard.
+     */
     public function datos(User $usuario): array
     {
-        $entidadId = $usuario->entidad_id;
-        $tarjetas = [];
-        $catalogos = [];
-        $accesos = [];
-        $recientes = [];
+        $perfil = $this->obtenerPerfil($usuario);
 
-        // Permisos de los módulos y del menú.
-        // Las consultas institucionales requieren una entidad asignada.
-        $modulos = [
-            'planes' => [
-                'Planes institucionales',
-                'planes.listar',
-                'bi-journal-text',
-            ],
-            'objetivos' => [
-                'Objetivos estratégicos',
-                'objetivos.listar',
-                'bi-bullseye',
-            ],
-            'metas' => [
-                'Metas institucionales',
-                'metas.listar',
-                'bi-flag',
-            ],
-            'indicadores' => [
-                'Indicadores',
-                'indicadores.listar',
-                'bi-graph-up',
-            ],
-            'programas' => [
-                'Programas de inversión',
-                'programas.listar',
-                'bi-diagram-3',
-            ],
-            'proyectos' => [
-                'Proyectos de inversión',
-                'proyectos.listar',
-                'bi-building',
-            ],
-            'avances' => [
-                'Registros de avance',
-                'avances.listar',
-                'bi-clipboard-check',
-            ],
-            'presupuestos' => [
-                'Registros presupuestarios',
-                'presupuestos.listar',
-                'bi-cash-stack',
-            ],
+        return [
+            'usuario' => $usuario,
+            'perfil' => $perfil,
+            'tarjetas' => $this->obtenerIndicadores($usuario, $perfil),
+            'graficos' => $this->obtenerGraficos($usuario, $perfil),
+            'recientes' => $this->obtenerRecientes($usuario, $perfil),
         ];
+    }
 
-        foreach ($modulos as $modulo => [$nombre, $ruta, $icono]) {
+
+    /* =====================================================
+       PERFIL DEL DASHBOARD
+    ====================================================== */
+
+    private function obtenerPerfil(User $usuario): string
+    {
+        return match ($usuario->rol?->codigo) {
+            'ADMIN_SISTEMA',
+            'ADMIN_GLOBAL' => 'administracion',
+
+            'ANALISTA_PLANIFICACION' => 'planificacion',
+
+            'ANALISTA_INVERSION' => 'inversion',
+
+            default => 'consulta',
+        };
+    }
+
+
+    /* =====================================================
+       INDICADORES PRINCIPALES
+    ====================================================== */
+
+    private function obtenerIndicadores(
+        User $usuario,
+        string $perfil
+    ): array {
+        $entidadId = $usuario->entidad_id;
+
+        if ($entidadId === null) {
+            return [];
+        }
+
+        $modulos = match ($perfil) {
+            'administracion' => [
+                'usuarios',
+                'planes',
+                'proyectos',
+                'presupuestos',
+            ],
+
+            'planificacion' => [
+                'planes',
+                'objetivos',
+                'metas',
+                'indicadores',
+            ],
+
+            'inversion' => [
+                'programas',
+                'proyectos',
+                'avances',
+                'presupuestos',
+            ],
+
+            default => [
+                'planes',
+                'proyectos',
+                'metas',
+                'indicadores',
+                'programas',
+                'avances',
+                'presupuestos',
+                'objetivos',
+                'usuarios',
+            ],
+        };
+
+        $tarjetas = [];
+
+        foreach ($modulos as $modulo) {
+
             if (!puedeVer($modulo)) {
                 continue;
             }
 
-            $accesos[] = compact('nombre', 'ruta', 'icono');
+            $tarjetas[] = $this->obtenerIndicador(
+                $modulo,
+                $entidadId
+            );
 
-            if ($entidadId === null) {
-                continue;
+            if (count($tarjetas) === 4) {
+                break;
             }
-
-            $total = match ($modulo) {
-                'planes' => Plan::where('entidad_id', $entidadId)->count(),
-
-                'objetivos' => Objetivo::whereHas(
-                    'plan',
-                    fn ($q) => $q->where('entidad_id', $entidadId)
-                )->count(),
-
-                'metas' => Meta::whereHas(
-                    'objetivo.plan',
-                    fn ($q) => $q->where('entidad_id', $entidadId)
-                )->count(),
-
-                'indicadores' => Indicador::whereHas(
-                    'meta.objetivo.plan',
-                    fn ($q) => $q->where('entidad_id', $entidadId)
-                )->count(),
-
-                'programas' => Programa::where('entidad_id', $entidadId)->count(),
-
-                'proyectos' => Proyecto::where('entidad_id', $entidadId)->count(),
-
-                'avances' => Avance::where('entidad_id', $entidadId)->count(),
-
-                'presupuestos' => Presupuesto::where('entidad_id', $entidadId)->count(),
-            };
-
-            $tarjetas[] = compact('nombre', 'ruta', 'icono', 'total');
         }
 
-        if ($entidadId !== null && puedeVer('proyectos')) {
-            $recientes = Proyecto::query()
-                ->where('entidad_id', $entidadId)
-                ->orderByDesc('id')
-                ->limit(5)
-                ->get(['id', 'codigo', 'nombre', 'estado_proceso']);
-        } elseif ($entidadId !== null && puedeVer('planes')) {
-            $recientes = Plan::query()
-                ->where('entidad_id', $entidadId)
-                ->orderByDesc('id')
-                ->limit(5)
-                ->get(['id', 'codigo', 'nombre', 'estado_proceso']);
-        }
+        return $tarjetas;
+    }
 
-        $otros = [
-            'ods' => [
-                'ODS',
-                'ods.agendas.index',
-                'bi-globe-americas',
-            ],
-            'pnd' => [
-                'Plan Nacional de Desarrollo',
-                'pnd.index',
-                'bi-map',
-            ],
-            'clasificacion_inversion' => [
-                'Clasificación de inversión',
-                'clasificacion-inversion.index',
-                'bi-list-nested',
-            ],
-            'reportes' => [
-                'Reportes',
-                'reportes.index',
-                'bi-bar-chart-line',
-            ],
+
+    /**
+     * Consultar un indicador dentro de la entidad.
+     */
+    private function obtenerIndicador(
+        string $modulo,
+        int $entidadId
+    ): array {
+        [$nombre, $ruta, $icono, $total] = match ($modulo) {
+
             'usuarios' => [
-                'Usuarios',
+                'Usuarios de la entidad',
                 'usuarios.index',
                 'bi-people',
+                User::where('entidad_id', $entidadId)->count(),
             ],
-            'entidades' => [
-                'Entidades',
-                'entidades.index',
-                'bi-buildings',
+
+            'planes' => [
+                'Planes institucionales',
+                'planes.listar',
+                'bi-journal-text',
+                Plan::where('entidad_id', $entidadId)->count(),
             ],
-            'roles' => [
-                'Roles',
-                'roles.index',
-                'bi-person-gear',
+
+            'objetivos' => [
+                'Objetivos estratégicos',
+                'objetivos.listar',
+                'bi-bullseye',
+                Objetivo::whereHas(
+                    'plan',
+                    fn ($query) => $query->where(
+                        'entidad_id',
+                        $entidadId
+                    )
+                )->count(),
             ],
+
+            'metas' => [
+                'Metas institucionales',
+                'metas.listar',
+                'bi-flag',
+                Meta::whereHas(
+                    'objetivo.plan',
+                    fn ($query) => $query->where(
+                        'entidad_id',
+                        $entidadId
+                    )
+                )->count(),
+            ],
+
+            'indicadores' => [
+                'Indicadores',
+                'indicadores.listar',
+                'bi-graph-up',
+                Indicador::whereHas(
+                    'meta.objetivo.plan',
+                    fn ($query) => $query->where(
+                        'entidad_id',
+                        $entidadId
+                    )
+                )->count(),
+            ],
+
+            'programas' => [
+                'Programas de inversión',
+                'programas.listar',
+                'bi-diagram-3',
+                Programa::where('entidad_id', $entidadId)->count(),
+            ],
+
+            'proyectos' => [
+                'Proyectos de inversión',
+                'proyectos.listar',
+                'bi-building',
+                Proyecto::where('entidad_id', $entidadId)->count(),
+            ],
+
+            'avances' => [
+                'Registros de avance',
+                'avances.listar',
+                'bi-clipboard-check',
+                Avance::where('entidad_id', $entidadId)->count(),
+            ],
+
+            'presupuestos' => [
+                'Registros presupuestarios',
+                'presupuestos.listar',
+                'bi-cash-stack',
+                Presupuesto::where('entidad_id', $entidadId)->count(),
+            ],
+        };
+
+        return compact('nombre', 'ruta', 'icono', 'total');
+    }
+
+
+    /* =====================================================
+       GRÁFICOS ESTADÍSTICOS
+    ====================================================== */
+
+    private function obtenerGraficos(
+        User $usuario,
+        string $perfil
+    ): array {
+        $entidadId = $usuario->entidad_id;
+
+        if ($entidadId === null) {
+            return [];
+        }
+
+        $graficos = [];
+
+        if (
+            $perfil === 'administracion'
+            && puedeVer('usuarios')
+        ) {
+            $graficos[] = $this->obtenerDistribucion(
+                User::where('entidad_id', $entidadId),
+                'estado',
+                'Estado de usuarios',
+                'Usuarios de la entidad'
+            );
+        }
+
+        if (
+            $perfil !== 'inversion'
+            && puedeVer('planes')
+        ) {
+            $graficos[] = $this->obtenerDistribucion(
+                Plan::where('entidad_id', $entidadId),
+                'estado_proceso',
+                'Estado de planes',
+                'Planes institucionales'
+            );
+        }
+
+        if (
+            $perfil !== 'planificacion'
+            && puedeVer('proyectos')
+        ) {
+            $graficos[] = $this->obtenerDistribucion(
+                Proyecto::where('entidad_id', $entidadId),
+                'estado_proceso',
+                'Estado de proyectos',
+                'Proyectos de inversión'
+            );
+        }
+
+        if (
+            $perfil === 'inversion'
+            && puedeVer('presupuestos')
+        ) {
+            $graficos[] = $this->obtenerDistribucion(
+                Presupuesto::where('entidad_id', $entidadId),
+                'estado',
+                'Estado de registros presupuestarios',
+                'Registros presupuestarios'
+            );
+        }
+
+        return array_slice($graficos, 0, 2);
+    }
+
+
+    /**
+     * Agrupar registros por su estado real.
+     */
+    private function obtenerDistribucion(
+        $consulta,
+        string $campo,
+        string $titulo,
+        string $descripcion
+    ): array {
+        $registros = $consulta
+            ->selectRaw("{$campo}, COUNT(*) as total")
+            ->groupBy($campo)
+            ->orderBy($campo)
+            ->get();
+
+        $colores = [
+            '#024687',
+            '#6489AD',
+            '#5C9A83',
+            '#D4A657',
+            '#A3ADB8',
+            '#64748B',
         ];
 
-        foreach ($otros as $modulo => [$nombre, $ruta, $icono]) {
-            if (puedeVer($modulo)) {
-                $accesos[] = compact('nombre', 'ruta', 'icono');
-            }
-        }
+        $total = (int) $registros->sum('total');
 
-        // Catálogos nacionales.
-        if (puedeVer('ods')) {
-            $catalogos[] = [
-                'nombre' => 'Objetivos ODS',
-                'ruta' => 'ods.agendas.index',
-                'icono' => 'bi-globe-americas',
-                'total' => Ods::count(),
+        $datos = [];
+        $segmentos = [];
+        $inicio = 0;
+
+        foreach ($registros as $indice => $registro) {
+
+            $cantidad = (int) $registro->total;
+
+            $porcentaje = $total > 0
+                ? ($cantidad / $total) * 100
+                : 0;
+
+            $color = $colores[$indice % count($colores)];
+
+            $fin = $inicio + $porcentaje;
+
+            $datos[] = [
+                'nombre' => $registro->{$campo} ?? 'Sin estado',
+                'total' => $cantidad,
+                'porcentaje' => round($porcentaje, 1),
+                'color' => $color,
             ];
+
+            $segmentos[] = "{$color} {$inicio}% {$fin}%";
+
+            $inicio = $fin;
         }
 
-        if (puedeVer('pnd')) {
-            $catalogos[] = [
-                'nombre' => 'Objetivos PND',
-                'ruta' => 'pnd.index',
-                'icono' => 'bi-map',
-                'total' => PndObjetivo::count(),
-            ];
+        $gradiente = $total > 0
+            ? 'conic-gradient(' . implode(', ', $segmentos) . ')'
+            : '#E5E7EB';
+
+        return compact(
+            'titulo',
+            'descripcion',
+            'total',
+            'datos',
+            'gradiente'
+        );
+    }
+
+
+    /* =====================================================
+       REGISTROS RECIENTES
+    ====================================================== */
+
+    private function obtenerRecientes(
+        User $usuario,
+        string $perfil
+    ): array {
+        $entidadId = $usuario->entidad_id;
+
+        if ($entidadId === null) {
+            return [];
         }
 
-        if ($entidadId !== null && puedeVer('usuarios')) {
-            $tarjetas[] = [
-                'nombre' => 'Usuarios de la entidad',
-                'ruta' => 'usuarios.index',
-                'icono' => 'bi-people',
-                'total' => User::where('entidad_id', $entidadId)->count(),
-            ];
+        if (
+            $perfil === 'administracion'
+            && puedeVer('usuarios')
+        ) {
+            return User::where('entidad_id', $entidadId)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get()
+                ->map(fn ($registro) => [
+                    'nombre' => trim(
+                        ($registro->nombres ?? '') . ' ' .
+                        ($registro->apellidos ?? '')
+                    ) ?: $registro->name,
+                    'descripcion' => 'Usuario registrado',
+                    'icono' => 'bi-person',
+                    'fecha' => $registro->created_at,
+                    'ruta' => route('usuarios.index'),
+                ])
+                ->all();
         }
 
-        return [
-            'usuario' => $usuario,
-            'tarjetas' => $tarjetas,
-            'catalogos' => $catalogos,
-            'accesos' => $accesos,
-            'recientes' => $recientes,
-            'tipoRecientes' => puedeVer('proyectos') ? 'proyectos' : 'planes',
-        ];
+        if (
+            $perfil !== 'planificacion'
+            && puedeVer('proyectos')
+        ) {
+            return Proyecto::where('entidad_id', $entidadId)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get()
+                ->map(fn ($registro) => [
+                    'nombre' => $registro->nombre,
+                    'descripcion' => 'Proyecto · ' . $registro->codigo,
+                    'icono' => 'bi-building',
+                    'fecha' => $registro->created_at,
+                    'ruta' => route(
+                        'proyectos.detalle',
+                        $registro->id
+                    ),
+                ])
+                ->all();
+        }
+
+        if (puedeVer('planes')) {
+            return Plan::where('entidad_id', $entidadId)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get()
+                ->map(fn ($registro) => [
+                    'nombre' => $registro->nombre,
+                    'descripcion' => 'Plan · ' . $registro->codigo,
+                    'icono' => 'bi-journal-text',
+                    'fecha' => $registro->created_at,
+                    'ruta' => route(
+                        'planes.detalle',
+                        $registro->id
+                    ),
+                ])
+                ->all();
+        }
+
+        return [];
     }
 }

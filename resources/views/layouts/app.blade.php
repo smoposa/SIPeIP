@@ -80,7 +80,7 @@
 </head>
 
 
-<body class="overflow-x-hidden font-sans antialiased">
+<body class="h-screen overflow-hidden font-sans antialiased">
 
     <div
         x-data="{
@@ -96,7 +96,7 @@
                 );
             }
         }"
-        class="flex min-h-screen w-full bg-white"
+        class="flex h-screen w-full overflow-hidden bg-white"
     >
 
 
@@ -172,7 +172,7 @@
              CONTENIDO PRINCIPAL
         ================================================== -->
 
-        <div class="min-w-0 flex-1">
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 
             <!-- Barra superior -->
             @include('layouts.navigation')
@@ -193,7 +193,8 @@
 
 
             <!-- Contenido de la página -->
-            <main class="min-w-0 max-w-full overflow-x-hidden">
+            <main
+                class="min-h-0 min-w-0 max-w-full flex-1 overflow-y-auto overflow-x-hidden">
 
                 {{ $slot }}
 
