@@ -299,22 +299,13 @@ class DashboardService
             ->orderBy($campo)
             ->get();
 
-        $colores = [
-            '#024687',
-            '#6489AD',
-            '#5C9A83',
-            '#D4A657',
-            '#A3ADB8',
-            '#64748B',
-        ];
-
         $total = (int) $registros->sum('total');
 
         $datos = [];
         $segmentos = [];
         $inicio = 0;
 
-        foreach ($registros as $indice => $registro) {
+        foreach ($registros as $registro) {
 
             $cantidad = (int) $registro->total;
 
@@ -322,7 +313,7 @@ class DashboardService
                 ? ($cantidad / $total) * 100
                 : 0;
 
-            $color = $colores[$indice % count($colores)];
+            $color = $this->obtenerColorEstado($registro->{$campo});
 
             $fin = $inicio + $porcentaje;
 
@@ -349,6 +340,46 @@ class DashboardService
             'datos',
             'gradiente'
         );
+    }
+
+
+    /**
+     * Obtener el color correspondiente al estado del registro.
+     */
+    private function obtenerColorEstado(?string $estado): string
+    {
+        $estado = \Illuminate\Support\Str::of($estado ?? '')
+            ->ascii()
+            ->lower()
+            ->replace('_', ' ')
+            ->trim()
+            ->toString();
+
+        return match ($estado) {
+            'activo',
+            'aprobado',
+            'completado',
+            'finalizado',
+            'ejecutado' => '#16A34A',
+
+            'en ejecucion',
+            'en proceso' => '#024687',
+
+            'pendiente',
+            'en revision',
+            'observado' => '#D97706',
+
+            'rechazado',
+            'cancelado',
+            'anulado' => '#DC2626',
+
+            '',
+            'inactivo',
+            'borrador',
+            'sin estado' => '#9CA3AF',
+
+            default => '#6489AD',
+        };
     }
 
 
