@@ -1,148 +1,268 @@
-<nav x-data="{ open: false }" class="bg-[#024687] border-b border-gray-800">
-    <!-- Primary Navigation Menu -->
-<div class="px-4">
+@php
+    $usuario = Auth::user();
 
-    <div class="flex items-center justify-between h-10">
+    $nombreCompleto = trim(
+        ($usuario->nombres ?? '') . ' ' .
+        ($usuario->apellidos ?? '')
+    ) ?: $usuario->name;
 
-        <!-- Izquierda -->
-        <div class="text-white text-sm">
-            <span id="fechaHora"></span>
-        </div>
+    $iniciales = mb_strtoupper(
+        mb_substr(
+            trim($usuario->nombres ?? '') ?: $usuario->name,
+            0,
+            1
+        ) .
+        mb_substr(
+            trim($usuario->apellidos ?? '') ?: '',
+            0,
+            1
+        )
+    );
 
-        <!-- Centro -->
-        <div class="text-white text-sm font-medium">
-            {{ Auth::user()->rol->nombre }}
-        </div>
+    $nombreRol = $usuario->rol?->nombre ?? 'Sin rol asignado';
+@endphp
 
-        <!-- Derecha -->
-        <div class="hidden sm:flex sm:items-center">
-            <x-dropdown align="right" width="48">
-                <x-slot name="trigger">
-                <button class="inline-flex items-center px-2 py-1 text-sm text-white bg-[#024687] focus:outline-none transition duration-150">
-                    <div>{{ Auth::user()->name }}</div>
-                    <i class="bi bi-person-circle text-xl mx-2"></i>
-                    <div>
-                        <svg class="fill-current h-4 w-4"
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 20 20">
-                            <path fill-rule="evenodd"
-                                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                clip-rule="evenodd" />
 
-                        </svg>
-                    </div>
-                </button>
-                </x-slot>
+<!-- =====================================================
+     BARRA SUPERIOR
+====================================================== -->
 
-                <x-slot name="content">
+<nav
+    class="relative z-40 flex-shrink-0
+           border-b border-[#023b72] bg-[#024687]"
+>
 
-                    <x-dropdown-link :href="route('profile.edit')">
-                        Mi Perfil
-                    </x-dropdown-link>
+    <div class="px-4 sm:px-5">
 
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
+        <div class="flex h-14 items-center justify-between gap-3">
 
-                        <x-dropdown-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                            this.closest('form').submit();">
 
-                            Cerrar Sesión
+            <!-- =============================================
+                 FECHA Y HORA
+            ============================================== -->
+
+            <div class="flex items-center gap-3 text-xs text-white">
+
+                <!-- Fecha actual -->
+                <div class="flex items-center gap-2">
+
+                    <i
+                        class="bi bi-calendar3 text-sm"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span
+                        id="fechaActual"
+                        class="whitespace-nowrap tabular-nums"
+                    ></span>
+
+                </div>
+
+
+                <!-- Separador -->
+                <div
+                    class="hidden h-4 w-px bg-white/25 sm:block"
+                    aria-hidden="true"
+                ></div>
+
+
+                <!-- Hora actual -->
+                <div class="hidden items-center gap-2 sm:flex">
+
+                    <i
+                        class="bi bi-clock text-sm"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span
+                        id="horaActual"
+                        class="whitespace-nowrap tabular-nums"
+                    ></span>
+
+                </div>
+
+            </div>
+
+
+            <!-- =============================================
+                 USUARIO AUTENTICADO
+            ============================================== -->
+
+            <div class="flex min-w-0 items-center">
+
+                <x-dropdown align="right" width="48">
+
+                    <x-slot name="trigger">
+
+                        <button
+                            type="button"
+                            class="flex min-w-0 items-center gap-3
+                                   rounded-md px-2 py-1.5
+                                   text-white transition-colors
+                                   duration-200 hover:bg-white/10
+                                   focus-visible:outline-none
+                                   focus-visible:ring-2
+                                   focus-visible:ring-white/50"
+                            aria-label="Abrir menú de usuario"
+                        >
+
+                            <!-- Avatar del usuario -->
+                            <div
+                                class="flex h-9 w-9 shrink-0
+                                       items-center justify-center
+                                       rounded-full bg-white/15
+                                       text-sm font-semibold text-white"
+                                aria-hidden="true"
+                            >
+                                {{ $iniciales }}
+                            </div>
+
+
+                            <!-- Nombre y rol -->
+                            <div class="hidden min-w-0 text-left sm:block">
+
+                                <p
+                                    class="max-w-[240px] truncate
+                                           text-sm font-semibold
+                                           leading-tight text-white"
+                                >
+                                    {{ $nombreCompleto }}
+                                </p>
+
+                                <p
+                                    class="mt-0.5 max-w-[240px] truncate
+                                           text-[11px] leading-tight
+                                           text-white/80"
+                                >
+                                    {{ $nombreRol }}
+                                </p>
+
+                            </div>
+
+
+                            <!-- Flecha del menú -->
+                            <i
+                                class="bi bi-chevron-down
+                                       ml-1 shrink-0 text-xs text-white/80"
+                                aria-hidden="true"
+                            ></i>
+
+                        </button>
+
+                    </x-slot>
+
+
+                    <!-- =====================================
+                         MENÚ DESPLEGABLE
+                    ====================================== -->
+
+                    <x-slot name="content">
+
+                        <!-- Información del usuario -->
+                        <div class="border-b border-gray-100 px-4 py-3">
+
+                            <p class="truncate text-sm font-semibold text-gray-800">
+                                {{ $nombreCompleto }}
+                            </p>
+
+                            <p class="mt-1 truncate text-xs text-gray-500">
+                                {{ $usuario->email }}
+                            </p>
+
+                        </div>
+
+
+                        <!-- Mi perfil -->
+                        <x-dropdown-link :href="route('profile.edit')">
+
+                            <span class="flex items-center gap-3">
+
+                                <i class="bi bi-person text-[#024687]"></i>
+
+                                Mi perfil
+
+                            </span>
 
                         </x-dropdown-link>
 
-                    </form>
 
-                </x-slot>
+                        <!-- Cerrar sesión -->
+                        <form
+                            method="POST"
+                            action="{{ route('logout') }}"
+                        >
 
-            </x-dropdown>
+                            @csrf
 
-        </div>
+                            <button
+                                type="submit"
+                                class="flex w-full items-center gap-3
+                                       px-4 py-2 text-left text-sm
+                                       text-[#c43d3d]
+                                       transition-colors duration-200
+                                       hover:bg-red-50
+                                       focus-visible:bg-red-50
+                                       focus-visible:outline-none"
+                            >
 
-        <!-- Hamburger -->
-        <div class="-me-2 flex items-center sm:hidden">
+                                <i class="bi bi-box-arrow-right"></i>
 
-            <button @click="open = ! open"
-                class="inline-flex items-center justify-center p-2 rounded-md text-gray-400">
+                                Cerrar sesión
 
-                <svg class="h-6 w-6"
-                    stroke="currentColor"
-                    fill="none"
-                    viewBox="0 0 24 24">
+                            </button>
 
-                    <path :class="{'hidden': open, 'inline-flex': ! open }"
-                        class="inline-flex"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M4 6h16M4 12h16M4 18h16" />
+                        </form>
 
-                    <path :class="{'hidden': ! open, 'inline-flex': open }"
-                        class="hidden"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M6 18L18 6M6 6l12 12" />
+                    </x-slot>
 
-                </svg>
+                </x-dropdown>
 
-            </button>
+            </div>
 
         </div>
 
     </div>
-
-</div>
-
-    <!-- Responsive Navigation Menu -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
-        </div>
-
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-1 border-t border-gray-200 dark:border-gray-600">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800 dark:text-gray-200">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-            </div>
-
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
-
-                <!-- Authentication -->
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
-                </form>
-            </div>
-        </div>
-    </div>
-<script>
-function actualizarFechaHora() {
-
-    const ahora = new Date();
-
-    const fecha = ahora.toLocaleDateString('es-EC');
-
-    const hora = ahora.toLocaleTimeString('es-EC');
-
-    document.getElementById('fechaHora').innerHTML =
-        fecha + ' | ' + hora;
-}
-
-actualizarFechaHora();
-
-setInterval(actualizarFechaHora, 1000);
-</script>
 
 </nav>
+
+
+<!-- =====================================================
+     ACTUALIZACIÓN DE FECHA Y HORA
+====================================================== -->
+
+<script>
+    (() => {
+
+        const fechaActual = document.getElementById('fechaActual');
+        const horaActual = document.getElementById('horaActual');
+
+        function actualizarFechaHora() {
+
+            const ahora = new Date();
+
+            fechaActual.textContent = ahora.toLocaleDateString(
+                'es-EC',
+                {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                }
+            );
+
+            horaActual.textContent = ahora.toLocaleTimeString(
+                'es-EC',
+                {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                }
+            );
+
+        }
+
+        actualizarFechaHora();
+
+        setInterval(actualizarFechaHora, 1000);
+
+    })();
+</script>
